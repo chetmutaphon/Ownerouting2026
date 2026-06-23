@@ -1,0 +1,165 @@
+<!-- @dsCard group="Recap Microsite" viewport="1440x860" name="Event Recap Microsite" subtitle="Full cinematic recap site — hero, photo wall, gallery, video, downloads, GM message, thank-you" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Renaissance Owner Outing 2026 — Recap</title>
+<link rel="stylesheet" href="../_ds/renaissance-phuket-recap-design-system-dc2f2f1e-2152-4647-badf-cba3846a9de9/styles.css" />
+<style>
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: #ffffff; color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  img { display: block; }
+
+  @keyframes rp-marquee-l { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @keyframes rp-marquee-r { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+  .rp-marquee-l { animation: rp-marquee-l var(--dur-marquee) linear infinite; }
+  .rp-marquee-r { animation: rp-marquee-r var(--dur-marquee) linear infinite; }
+  .rp-row:hover .rp-track { animation-play-state: paused; }
+
+  @keyframes rp-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes rp-pulse { 0%, 100% { opacity: .5; transform: scale(1); } 50% { opacity: 1; transform: scale(1.25); } }
+
+  [data-reveal] { opacity: 0; transform: translateY(28px); transition: opacity var(--dur-reveal) var(--ease-out), transform var(--dur-reveal) var(--ease-out); }
+  [data-reveal].in { opacity: 1; transform: none; }
+
+  /* responsive masonry columns */
+  .rp-masonry { --rp-cols: 4; }
+  @media (max-width: 1100px) { .rp-masonry { --rp-cols: 3; } }
+  @media (max-width: 760px)  { .rp-masonry { --rp-cols: 2; } .rp-gm { --rp-gm-cols: 1fr !important; } .rp-nav-links { display: none !important; } }
+  @media (max-width: 460px)  { .rp-masonry { --rp-cols: 1; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rp-marquee-l, .rp-marquee-r { animation: none; }
+    [data-reveal] { opacity: 1; transform: none; transition: none; }
+    html { scroll-behavior: auto; }
+  }
+
+  /* kit demo control dock */
+  .rp-dock { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 80;
+    display: flex; gap: 18px; align-items: center; padding: 10px 16px;
+    background: rgba(8,9,13,.82); backdrop-filter: blur(14px);
+    border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); box-shadow: var(--shadow-lg); }
+  .rp-dock .grp { display: flex; align-items: center; gap: 8px; }
+  .rp-dock .lab { font-size: 10px; letter-spacing: var(--ls-label); text-transform: uppercase; color: var(--text-muted); }
+  .rp-dock button { cursor: pointer; font-family: var(--font-sans); font-size: 11px; font-weight: 600;
+    letter-spacing: .06em; text-transform: uppercase; padding: 6px 11px; border-radius: var(--radius-pill);
+    border: 1px solid transparent; background: transparent; color: var(--text-secondary); transition: all var(--dur-base) var(--ease-out); }
+  .rp-dock button.on { background: var(--gold-500); color: var(--ink-950); }
+  .rp-dock .sep { width: 1px; height: 22px; background: var(--border-subtle); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../_ds/renaissance-phuket-recap-design-system-dc2f2f1e-2152-4647-badf-cba3846a9de9/_ds_bundle.js"></script>
+<script src="./image-slot.js"></script>
+<script src="./content-store.js"></script>
+<script src="./icons.js"></script>
+<script src="./kit-data.js"></script>
+<script src="./SiteNav.js"></script>
+<script src="./supabase-config.js"></script>
+<script src="./supabase-loader.js"></script>
+
+<script type="text/babel" src="./Hero.jsx"></script>
+<script type="text/babel" src="./PhotoWall.jsx"></script>
+<script type="text/babel" src="./Gallery.jsx"></script>
+<script type="text/babel" src="./HighlightVideo.jsx"></script>
+<script type="text/babel" src="./DownloadCenter.jsx"></script>
+<script type="text/babel" src="./GMMessage.jsx"></script>
+<script type="text/babel" src="./Lightbox.jsx"></script>
+<script type="text/babel" src="./AdminPanel.jsx"></script>
+
+<script type="text/babel">
+  const { useState, useEffect, useRef, useCallback } = React;
+
+  function App() {
+    const [photos, setPhotos] = useState(() => window.RPData.photos);
+    const [photoKey, setPhotoKey] = useState(0);
+    const [videoUrl, setVideoUrl] = useState(null);
+    const [lb, setLb] = useState(null);
+    const [heroLayout, setHeroLayout] = useState('lowerLeft');
+    const [galleryStyle, setGalleryStyle] = useState('reveal');
+    const [content, setContent] = useState(() => window.RPStore ? window.RPStore.getAll() : {});
+    const rootRef = useRef(null);
+
+    const refreshContent = useCallback(() => {
+      if (window.RPStore) setContent({ ...window.RPStore.getAll() });
+    }, []);
+
+    const open = useCallback((i) => setLb(i), []);
+    const close = useCallback(() => setLb(null), []);
+    const prev = useCallback(() => setLb((i) => (i == null ? i : (i - 1 + photos.length) % photos.length)), [photos.length]);
+    const next = useCallback(() => setLb((i) => (i == null ? i : (i + 1) % photos.length)), [photos.length]);
+
+    const jump = useCallback((id) => {
+      const el = document.getElementById(id);
+      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 40, behavior: 'smooth' });
+    }, []);
+
+    // Load real media from Supabase Storage
+    useEffect(() => {
+      if (typeof window.RPLoadFromSupabase === 'function') {
+        window.RPLoadFromSupabase()
+          .then(loaded => {
+            if (loaded) {
+              setPhotos([...window.RPData.photos]);
+              setPhotoKey(k => k + 1);
+            }
+            if (window.RPData.videoUrl) setVideoUrl(window.RPData.videoUrl);
+          })
+          .catch(e => console.warn('[RP] Supabase error:', e));
+      }
+    }, []);
+
+    // scroll-reveal
+    useEffect(() => {
+      const els = rootRef.current.querySelectorAll('[data-reveal]');
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+      }, { threshold: 0.12 });
+      els.forEach((el) => io.observe(el));
+      return () => io.disconnect();
+    }, [galleryStyle]);
+
+    const { SiteNav, Hero, PhotoWall, Gallery, HighlightVideo, DownloadCenter, GMMessage, Lightbox, AdminWrapper } = window;
+
+    return (
+      <div ref={rootRef}>
+        <SiteNav onJump={jump} />
+        <Hero layout={heroLayout} content={content} videoSrc={videoUrl} />
+        <div data-reveal><PhotoWall key={photoKey} onOpen={open} /></div>
+        <div data-reveal><Gallery key={photoKey} onOpen={open} cardStyle={galleryStyle} /></div>
+        <div data-reveal><HighlightVideo /></div>
+        <div data-reveal><DownloadCenter /></div>
+        <div data-reveal><GMMessage content={content} /></div>
+
+        <Lightbox photos={photos} index={lb} onClose={close} onPrev={prev} onNext={next} />
+        {AdminWrapper && <AdminWrapper onContentUpdate={refreshContent} />}
+
+        <div className="rp-dock">
+          <div className="grp">
+            <span className="lab">Hero</span>
+            <button className={heroLayout === 'lowerLeft' ? 'on' : ''} onClick={() => setHeroLayout('lowerLeft')}>Lower-left</button>
+            <button className={heroLayout === 'center' ? 'on' : ''} onClick={() => setHeroLayout('center')}>Centered</button>
+          </div>
+          <span className="sep" />
+          <div className="grp">
+            <span className="lab">Gallery</span>
+            <button className={galleryStyle === 'reveal' ? 'on' : ''} onClick={() => setGalleryStyle('reveal')}>Reveal</button>
+            <button className={galleryStyle === 'editorial' ? 'on' : ''} onClick={() => setGalleryStyle('editorial')}>Editorial</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
